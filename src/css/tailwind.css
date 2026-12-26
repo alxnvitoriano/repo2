@@ -3,10 +3,6 @@
 @tailwind utilities;
 
 @layer base {
-  html {
-    scroll-behavior: smooth;
-  }
-
   body {
     @apply antialiased;
   }
@@ -68,26 +64,406 @@
   animation: blink 1s step-end infinite;
 }
 
-/* add initial opacity and transform for fade-in animations */
+/* ---------- Motion ----------
+   Content is only hidden when JavaScript is running (html.js), so the page
+   stays readable without it. Everything is switched off at the end of the file
+   for people who ask for reduced motion. */
 
-.opacity-0 {
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.js [data-reveal] {
   opacity: 0;
+  translate: 0 28px;
+  transition: opacity 0.7s var(--ease-out), translate 0.7s var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 90ms);
 }
-.translate-y-4 {
-  transform: translateY(1rem);
+.js [data-reveal="left"] {
+  translate: -48px 0;
+}
+.js [data-reveal="right"] {
+  translate: 48px 0;
+}
+.js [data-reveal].in-view {
+  opacity: 1;
+  translate: none;
 }
 
-/* ensure smooth transitions */
-.transition-all {
-  transition-property: all;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 300ms;
+/* hero */
+.hero-title,
+.hero-in {
+  animation: rise 0.9s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 120ms);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
 }
 
-/* add transition classes for sections */
+.aurora span {
+  position: absolute;
+  width: 42vmax;
+  height: 42vmax;
+  border-radius: 50%;
+  opacity: 0.16;
+  animation: drift 22s ease-in-out infinite alternate;
+}
+.aurora span:nth-child(1) {
+  top: -18vmax;
+  left: -12vmax;
+  background: radial-gradient(closest-side, #3b82f6, transparent);
+}
+.aurora span:nth-child(2) {
+  top: 0;
+  right: -16vmax;
+  background: radial-gradient(closest-side, #7928ca, transparent);
+  animation-duration: 28s;
+}
+.aurora span:nth-child(3) {
+  bottom: -26vmax;
+  left: 28%;
+  background: radial-gradient(closest-side, #79ffe1, transparent);
+  animation-duration: 34s;
+}
+.dark .aurora span {
+  opacity: 0.32;
+}
+@keyframes drift {
+  to {
+    transform: translate(12vmax, 8vmax) scale(1.2);
+  }
+}
 
-section {
-  transition-property: opacity, transform;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 500ms;
+#terminal p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+#terminal .prompt {
+  @apply text-green-700 dark:text-green-500;
+}
+#terminal .output {
+  @apply text-gray-600 dark:text-gray-400;
+}
+#terminal .cursor {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.1em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: currentColor;
+  animation: blink 1s step-end infinite;
+}
+
+/* toolkit illustrations: they only play while on screen */
+.art {
+  @apply mb-6 h-32 rounded-lg bg-gray-100 dark:bg-dark-background-tertiary text-primary flex items-center justify-center overflow-hidden;
+}
+[data-live]:not(.playing) *,
+[data-live]:not(.playing) *::after {
+  animation-play-state: paused !important;
+}
+
+.screen {
+  position: relative;
+  width: 120px;
+  height: 76px;
+  border: 2px solid currentColor;
+  border-radius: 8px;
+  animation: screen 6s var(--ease-out) infinite;
+}
+.screen i {
+  position: absolute;
+  border-radius: 3px;
+  background: currentColor;
+  opacity: 0.35;
+  animation: 6s var(--ease-out) infinite;
+}
+.screen i:nth-child(1) {
+  inset: 8px 8px auto 8px;
+  height: 8px;
+  opacity: 0.9;
+}
+.screen i:nth-child(2) {
+  animation-name: block-a;
+}
+.screen i:nth-child(3) {
+  animation-name: block-b;
+}
+.screen i:nth-child(4) {
+  animation-name: block-c;
+}
+@keyframes screen {
+  0%, 40%, 100% { width: 120px; height: 76px; }
+  50%, 90% { width: 54px; height: 98px; }
+}
+@keyframes block-a {
+  0%, 40%, 100% { left: 8px; top: 24px; width: 28px; height: 40px; }
+  50%, 90% { left: 8px; top: 24px; width: 34px; height: 18px; }
+}
+@keyframes block-b {
+  0%, 40%, 100% { left: 44px; top: 24px; width: 28px; height: 40px; }
+  50%, 90% { left: 8px; top: 47px; width: 34px; height: 18px; }
+}
+@keyframes block-c {
+  0%, 40%, 100% { left: 80px; top: 24px; width: 28px; height: 40px; }
+  50%, 90% { left: 8px; top: 70px; width: 34px; height: 18px; }
+}
+
+.lines {
+  display: grid;
+  gap: 8px;
+  width: 128px;
+}
+.lines i {
+  height: 8px;
+  border-radius: 4px;
+  background: currentColor;
+  opacity: 0.35;
+  width: var(--w);
+  margin-left: var(--x);
+  animation: tidy 5s var(--ease-out) infinite;
+}
+.lines i:nth-child(1) { --w: 72px; --x: 0px; --m: 34px; opacity: 0.9; }
+.lines i:nth-child(2) { --w: 84px; --x: 16px; --m: 4px; }
+.lines i:nth-child(3) { --w: 60px; --x: 32px; --m: 58px; }
+.lines i:nth-child(4) { --w: 76px; --x: 16px; --m: 44px; }
+.lines i:nth-child(5) { --w: 40px; --x: 0px; --m: 22px; opacity: 0.9; }
+@keyframes tidy {
+  0%, 12% { margin-left: var(--m); }
+  32%, 88% { margin-left: var(--x); }
+  100% { margin-left: var(--m); }
+}
+
+.art svg {
+  width: 132px;
+  fill: currentColor;
+}
+.art path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.art .track { opacity: 0.2; }
+.art .fill {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 12;
+  animation: gauge 4.5s var(--ease-out) infinite;
+}
+.art .needle {
+  stroke-width: 4;
+  transform-origin: 60px 62px;
+  transform: rotate(68deg);
+  animation: needle 4.5s var(--ease-out) infinite;
+}
+@keyframes gauge {
+  0%, 100% { stroke-dashoffset: 100; }
+  45%, 85% { stroke-dashoffset: 12; }
+}
+@keyframes needle {
+  0%, 100% { transform: rotate(-88deg); }
+  45%, 85% { transform: rotate(68deg); }
+}
+
+.flow {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  width: 168px;
+  font-size: 26px;
+}
+.flow b {
+  position: relative;
+  z-index: 1;
+  width: 40px;
+  text-align: center;
+  @apply bg-gray-100 dark:bg-dark-background-tertiary;
+}
+.flow::before {
+  content: "";
+  position: absolute;
+  inset: 50% 20px auto;
+  border-top: 2px dashed currentColor;
+  opacity: 0.35;
+}
+.flow i {
+  position: absolute;
+  top: calc(50% - 4px);
+  left: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  @apply bg-secondary dark:bg-accent;
+  animation: packet 4s ease-in-out infinite;
+}
+@keyframes packet {
+  0%, 5% { transform: translateX(15px); }
+  25%, 30% { transform: translateX(79px); }
+  48%, 54% { transform: translateX(143px); }
+  72%, 77% { transform: translateX(79px); }
+  97%, 100% { transform: translateX(15px); }
+}
+
+/* about */
+.orbit-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 25rem;
+}
+.orbit {
+  --r: 11.5rem;
+  position: absolute;
+  z-index: 10;
+  pointer-events: none;
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+  border: 1px dashed rgb(121 40 202 / 0.35);
+  border-radius: 50%;
+  animation: spin 40s linear infinite;
+}
+.dark .orbit {
+  border-color: rgb(121 255 225 / 0.3);
+}
+@media (max-width: 420px) {
+  .orbit { --r: 9.9rem; }
+}
+.orbit span:not(.tech) {
+  position: absolute;
+  inset: calc(50% - 22px);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  @apply bg-white dark:bg-dark-background-tertiary shadow-lg;
+  --turn: calc(var(--n) * 90deg + 45deg);
+  transform: rotate(var(--turn)) translate(var(--r)) rotate(calc(var(--turn) * -1));
+}
+.orbit > span:nth-child(1) { --n: 0; }
+.orbit > span:nth-child(2) { --n: 1; }
+.orbit > span:nth-child(3) { --n: 2; }
+.orbit > span:nth-child(4) { --n: 3; }
+.orbit .tech {
+  animation: spin 40s linear infinite reverse;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* skills */
+.tech {
+  display: inline-block;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  background: #306ae0;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+.dark .tech {
+  background: #60a5fa;
+}
+.skill {
+  @apply flex items-center gap-3 rounded-md px-3 py-3 bg-gray-50 dark:bg-dark-background-tertiary text-sm font-medium;
+  transition: background-color 0.3s;
+}
+.js .skill-group .skill {
+  opacity: 0;
+  scale: 0.8;
+}
+.js .skill-group.in-view .skill {
+  opacity: 1;
+  scale: 1;
+  transition: opacity 0.5s var(--ease-out), scale 0.5s var(--ease-out);
+  transition-delay: calc(250ms + var(--i, 0) * 90ms + var(--j) * 70ms);
+}
+.skill .tech {
+  transition: rotate 0.6s var(--ease-out), scale 0.6s var(--ease-out);
+}
+.skill:hover .tech {
+  rotate: 360deg;
+  scale: 1.2;
+}
+
+/* projects */
+.shots {
+  @apply relative overflow-hidden rounded-lg border border-gray-200 dark:border-dark-border bg-gray-100 dark:bg-dark-background-tertiary;
+  aspect-ratio: 16 / 10;
+}
+.shots img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  clip-path: inset(0 0 0 100%);
+  scale: 1.06;
+  transition: clip-path 0s 0.9s, scale 0s 0.9s;
+}
+.shots img.is-active {
+  z-index: 1;
+  clip-path: inset(0);
+  scale: 1;
+  transition: clip-path 0.9s var(--ease-out), scale 1.4s var(--ease-out);
+}
+.shot-tabs {
+  @apply flex flex-wrap justify-center gap-2 mt-4;
+}
+.shot-tabs button {
+  @apply rounded-md px-3 py-2 text-sm text-gray-600 dark:text-gray-400;
+  transition: background-color 0.3s, color 0.3s;
+}
+.shot-tabs button:hover {
+  @apply text-gray-900 dark:text-white;
+}
+.shot-tabs button[aria-pressed="true"] {
+  @apply bg-blue-600 text-white;
+}
+.project-card img {
+  transition: scale 0.8s var(--ease-out);
+}
+.project-card:hover img {
+  scale: 1.06;
+}
+.wip {
+  @apply rounded-md bg-amber-300 px-2.5 py-1 text-sm font-medium text-amber-950;
+}
+.contact-card i.text-primary {
+  transition: scale 0.5s var(--ease-out);
+}
+.contact-card:hover i.text-primary {
+  scale: 1.25;
+}
+
+a:focus-visible,
+button:focus-visible,
+select:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .js [data-reveal],
+  .js .skill-group .skill {
+    opacity: 1;
+    translate: none;
+    scale: 1;
+  }
+  .screen { width: 120px; height: 76px; }
+  .screen i:nth-child(n + 2) { top: 24px; width: 28px; height: 40px; }
+  .screen i:nth-child(2) { left: 8px; }
+  .screen i:nth-child(3) { left: 44px; }
+  .screen i:nth-child(4) { left: 80px; }
+  .flow i { transform: translateX(79px); }
 }

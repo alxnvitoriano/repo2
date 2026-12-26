@@ -4,13 +4,8 @@ document.addEventListener("DOMContentLoaded", function () {
   const html = document.documentElement;
   const icon = themeToggle.querySelector("i");
 
-  // Check for saved user preference or prefer color scheme
-  const savedTheme = localStorage.getItem("theme");
-  const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-
-  // Apply theme based on saved preference or system preference
-  if (savedTheme === "dark" || (!savedTheme && prefersDark)) {
-    html.classList.add("dark");
+  // The theme itself is applied in <head>, before the first paint
+  if (html.classList.contains("dark")) {
     icon.classList.replace("fa-moon", "fa-sun");
     document
       .querySelector("meta[name='theme-color']")
@@ -36,8 +31,16 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   });
 
+  const reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
+
   // Função de rolagem suave personalizada
   function smoothScrollTo(targetY, duration = 1000) {
+    if (reducedMotion) {
+      window.scrollTo(0, targetY);
+      return;
+    }
     const startY = window.pageYOffset;
     const distance = targetY - startY;
     let startTime = null;
@@ -65,12 +68,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
   if (menuToggle && closeMenu && mobileMenu) {
     menuToggle.addEventListener("click", function () {
-      mobileMenu.classList.remove("translate-x-full");
+      mobileMenu.classList.remove("translate-x-full", "invisible");
       document.body.classList.add("overflow-hidden");
     });
 
     closeMenu.addEventListener("click", function () {
-      mobileMenu.classList.add("translate-x-full");
+      mobileMenu.classList.add("translate-x-full", "invisible");
       document.body.classList.remove("overflow-hidden");
     });
 
@@ -78,7 +81,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const mobileLinks = mobileMenu.querySelectorAll("a");
     mobileLinks.forEach((link) => {
       link.addEventListener("click", function () {
-        mobileMenu.classList.add("translate-x-full");
+        mobileMenu.classList.add("translate-x-full", "invisible");
         document.body.classList.remove("overflow-hidden");
       });
     });
@@ -105,105 +108,115 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 
-  // add scroll events for header shadow an reveal animations
+  // Header shadow
   const header = document.querySelector("header");
-  const sections = document.querySelectorAll("section");
+  const updateHeader = () =>
+    header.classList.toggle("shadow-md", window.scrollY > 0);
+  window.addEventListener("scroll", updateHeader, { passive: true });
+  updateHeader();
 
-  function checkScroll() {
-    //header shadow
-    if (window.scrollY > 0) {
-      header.classList.add("shadow-md");
-    } else {
-      header.classList.remove("shadow-md");
-    }
+  // Reveal each block once, when it enters the screen
+  const revealObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("in-view");
+        revealObserver.unobserve(entry.target);
+      });
+    },
+    { threshold: 0.15 }
+  );
+  document
+    .querySelectorAll("[data-reveal]")
+    .forEach((el) => revealObserver.observe(el));
 
-    //reveal animations for sections
-    sections.forEach((section) => {
-      const sectionTop = section.getBoundingClientRect().top;
-      const windowHeight = window.innerHeight;
+  // Looping illustrations only play while they are on screen
+  const liveObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) =>
+      entry.target.classList.toggle("playing", entry.isIntersecting)
+    );
+  });
+  document
+    .querySelectorAll("[data-live]")
+    .forEach((el) => liveObserver.observe(el));
 
-      if (sectionTop < windowHeight * 0.85) {
-        section.classList.add("opacity-100", "translate-y-0");
-        section.classList.remove("opacity-0", "translate-y-4");
-      } else {
-        section.classList.remove("reveal");
-      }
-    });
-  }
+  // Project galleries: advance on their own until the visitor picks a screen
+  document.querySelectorAll(".gallery").forEach((gallery) => {
+    const images = [...gallery.querySelectorAll(".shots img")];
+    const buttons = [...gallery.querySelectorAll(".shot-tabs button")];
+    let current = 0;
+    let visible = false;
+    let hovering = false;
 
-  window.addEventListener("scroll", checkScroll);
-  //run on page load
-  checkScroll();
-
-  //add intersection observer for animations
-  const observerOptions = {
-    root: null,
-    rootMargin: "0px",
-    threshold: 0.1,
-  };
-
-  const observer = new IntersectionObserver((entries, observer) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("opacity-100", "translate-y-0");
-        entry.target.classList.remove("opacity-0", "translate-y-4");
-        //stop observing once the animations
-        observer.unobserve(entry.target);
-      }
-    });
-  }, observerOptions);
-
-  //terminal animation
-  const terminalContainer = document.getElementById("terminal-container");
-  const terminalContent = document.querySelector(".terminal-content");
-  const commandSpan = document.querySelector(".command-text");
-
-  if (terminalContainer && terminalContent && commandSpan) {
-    const commandText = "git clone https://github.com/alxnvitoriano/projects";
-    let i = 0;
-    const typeCommand = () => {
-      if (i < commandText.length) {
-        commandSpan.textContent += commandText.charAt(i);
-        i++;
-        setTimeout(typeCommand, 50);
-      } else {
-        //add blinkng cursor after typing
-        const cursor = document.createElement("span");
-        cursor.className =
-          "inline-block w-2 h-5 bg-gray900 dark:bg-white ml-1 animate-blink align-middle";
-        terminalContent.appendChild(cursor);
-      }
+    const show = (index) => {
+      current = index;
+      images.forEach((img, i) => img.classList.toggle("is-active", i === index));
+      buttons.forEach((btn, i) =>
+        btn.setAttribute("aria-pressed", String(i === index))
+      );
     };
 
-    //start typing after a delay
-    setTimeout(typeCommand, 1000);
-  } else {
-    //fallback for original terminal structure
-    const terminal = document.querySelector(".terminal-body");
-    if (terminal) {
-      const commandText = terminal.querySelector(".command").textContent;
-      terminal.querySelector(".command").textContent = "";
+    const timer = reducedMotion
+      ? null
+      : setInterval(() => {
+          if (visible && !hovering) show((current + 1) % images.length);
+        }, 4000);
 
-      let i = 0;
-      const typeCommand = () => {
-        if (i < commandText.length) {
-          terminal.querySelector(".command").textContent +=
-            commandText.charAt(i);
-          i++;
-          setTimeout(typeCommand, 50);
-        } else {
-          //add blinking cursor after typing
-          terminal
-            .querySelector(".command")
-            .insertAdjacentHTML(
-              "afterend",
-              '<span class="animate-blink">_</span>'
-            );
-        }
-      };
+    buttons.forEach((btn, i) =>
+      btn.addEventListener("click", () => {
+        clearInterval(timer);
+        show(i);
+      })
+    );
+    gallery.addEventListener("mouseenter", () => (hovering = true));
+    gallery.addEventListener("mouseleave", () => (hovering = false));
+    new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        // hidden screens would otherwise stay unloaded until they are shown
+        if (visible) images.forEach((img) => (img.loading = "eager"));
+      },
+      { threshold: 0.4 }
+    ).observe(gallery);
+  });
 
-      //start typing after a delay
-      setTimeout(typeCommand, 1000);
+  // Terminal animation
+  const terminal = document.getElementById("terminal");
+  const session = [
+    ["whoami", "alan-vitoriano: full stack software engineer"],
+    ["ls projects/", "mucurifood  casa-do-velinho"],
+    ["git clone https://github.com/alxnvitoriano/delivery-and-tracker", ""],
+  ];
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  async function runTerminal() {
+    const cursor = document.createElement("span");
+    cursor.className = "cursor";
+    if (!reducedMotion) await wait(900);
+
+    for (const [command, output] of session) {
+      const line = document.createElement("p");
+      const prompt = document.createElement("span");
+      const typed = document.createElement("span");
+      prompt.className = "prompt";
+      prompt.textContent = "$ ";
+      line.append(prompt, typed, cursor);
+      terminal.append(line);
+
+      for (const char of command) {
+        typed.textContent += char;
+        if (!reducedMotion) await wait(38);
+      }
+      if (!reducedMotion) await wait(350);
+
+      if (output) {
+        const result = document.createElement("p");
+        result.className = "output";
+        result.textContent = output;
+        terminal.append(result);
+        if (!reducedMotion) await wait(500);
+      }
     }
   }
+  runTerminal();
 });
